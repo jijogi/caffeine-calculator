@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#201d37" />
+<title>지존고에 어서 와! — 3일 체험판</title>
+<style>
+  :root { color-scheme:dark; font-family: system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; --paper:#fbf5ff; --ink:#272239; --accent:#ff83a8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#191627; color:white; }
+  button,input { font:inherit; }
+  button { cursor:pointer; }
+  button:focus-visible, input:focus-visible { outline:3px solid #ffe47b; outline-offset:3px; }
+  .app { position:relative; overflow:hidden; min-height:100vh; min-height:100dvh; display:flex; justify-content:center; }
+  .stage { position:absolute; inset:0; overflow:hidden; transition:background 400ms ease; background:linear-gradient(145deg,#84b6e8,#dde7f5 70%,#eeb6bd); }
+  .stage::before { content:""; position:absolute; width:80vmax; height:80vmax; border-radius:50%; right:-27vmax; top:-38vmax; background:rgba(255,255,255,.16); filter:blur(5px); }
+  .stage::after { content:""; position:absolute; inset:0; background:linear-gradient(0deg,rgba(27,23,50,.53),transparent 58%,rgba(24,22,46,.18)); }
+  .stage.gate { background:linear-gradient(135deg,#8dc4f5 0%,#bde8fb 48%,#f5ccc7 100%); }
+  .stage.hall { background:linear-gradient(135deg,#a6aed7,#f1d7dd 55%,#b9ded0); }
+  .stage.classroom { background:linear-gradient(130deg,#8baed6,#ffe0c0 52%,#cfdfc3); }
+  .stage.library { background:linear-gradient(135deg,#638f7d,#b6c5a3 47%,#f5d6a1); }
+  .stage.band { background:linear-gradient(135deg,#69548d,#a283b8 49%,#e6b5b2); }
+  .stage.gym { background:linear-gradient(135deg,#84b5d1,#afd5cd 54%,#f5dab0); }
+  .stage.arcade { background:linear-gradient(145deg,#5f4c91,#90619b 45%,#ed88b0); }
+  .stage.river { background:linear-gradient(165deg,#ff9d85 2%,#ffc89a 48%,#938ac0 95%); }
+  .stage.home { background:linear-gradient(145deg,#6a73b0,#b3a5d3 55%,#dfadd0); }
+  .scene-art { position:absolute; right:3%; top:16%; font-size:clamp(8rem,32vmin,23rem); opacity:.42; filter:drop-shadow(0 16px 30px rgba(39,30,54,.16)); transform:rotate(-8deg); user-select:none; line-height:1; }
+  .stage-title { position:absolute; left:5%; top:17%; color:rgba(29,29,52,.31); font-size:clamp(3rem,9vw,9rem); font-weight:1000; letter-spacing:-.08em; white-space:nowrap; transform:rotate(-6deg); user-select:none; }
+  .shell { width:min(960px,100%); min-height:100vh; min-height:100dvh; position:relative; z-index:2; display:flex; flex-direction:column; padding:22px 22px max(22px,env(safe-area-inset-bottom)); gap:16px; }
+  .topbar { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .brand { display:inline-flex; align-items:center; gap:10px; font-weight:900; text-shadow:0 1px 9px rgba(0,0,0,.2); font-size:clamp(16px,3vw,23px); }
+  .brand .star { background:#fff3; border:1px solid #fff5; border-radius:12px; padding:8px; }
+  .status { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .chip { border-radius:999px; background:#231d3d88; border:1px solid #fff5; backdrop-filter:blur(8px); color:#fff; padding:8px 12px; font-size:12px; font-weight:750; }
+  .small-btn { border:1px solid #fff5; color:#fff; background:#231d3d7a; border-radius:12px; padding:7px 12px; font-size:13px; font-weight:800; }
+  .small-btn:hover { background:#31234db5; }
+  .meter { width:100%; height:5px; background:#ffffff55; border-radius:20px; margin-top:10px; overflow:hidden; }
+  .meter>i { height:100%; display:block; width:0; background:#fff; border-radius:20px; transition:width .25s; }
+  .portrait-wrap { flex:1; display:flex; align-items:flex-end; justify-content:flex-end; pointer-events:none; min-height:140px; }
+  .portrait { transform:translateY(10px); display:flex; align-items:center; justify-content:center; flex-direction:column; height:min(48vh,400px); width:min(44vw,330px); border-radius:160px 160px 28px 28px; background:linear-gradient(165deg,rgba(255,255,255,.64),rgba(255,255,255,.09)); border:2px solid #fff7; box-shadow:0 22px 75px #34244a35; backdrop-filter:blur(5px); transition:opacity .2s,transform .2s; position:relative; }
+  .portrait.hidden { opacity:0; transform:translateY(40px); }
+  .face { font-size:clamp(80px,13vw,155px); filter:drop-shadow(0 10px 4px #30264122); }
+  .portrait-name { font-size:clamp(20px,3vw,30px); font-weight:900; color:#292139; text-shadow:0 1px 0 #fff4; margin-top:9px; }
+  .portrait-info { color:#39314a; font-size:13px; font-weight:700; }
+  .dialog-area { width:100%; }
+  .dialog { background:rgba(253,249,255,.94); color:var(--ink); border:2px solid rgba(255,255,255,.92); border-radius:22px; box-shadow:0 22px 80px rgba(28,21,50,.34); padding:clamp(18px,3vw,30px); backdrop-filter:blur(14px); }
+  .speaker { display:inline-flex; gap:8px; align-items:center; margin-top:-42px; margin-bottom:12px; background:linear-gradient(100deg,#ff8bb2,#f3a071); color:#2b1731; font-size:15px; font-weight:900; padding:9px 20px; border-radius:15px 15px 15px 3px; box-shadow:0 6px 15px #b750732f; }
+  .speaker.narrator { background:linear-gradient(100deg,#dad6fa,#c0d9ea); }
+  .dialog-text { font-size:clamp(16px,2.4vw,20px); line-height:1.75; white-space:pre-line; word-break:keep-all; min-height:86px; }
+  .continue { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:18px; }
+  .hint { color:#777186; font-size:12px; }
+  .next { color:#fff; background:linear-gradient(110deg,#ea6d9c,#b06bc6); border:0; padding:12px 22px; border-radius:13px; font-weight:850; box-shadow:0 7px 18px #b04c8935; }
+  .next:hover { filter:brightness(1.08); }
+  .choices { display:grid; gap:9px; margin-top:16px; }
+  .choice { display:flex; gap:12px; align-items:center; text-align:left; width:100%; padding:13px 15px; border-radius:14px; background:#fff; border:1px solid #e7dceb; box-shadow:0 3px 9px #2b1e2f08; color:#302740; font-size:clamp(14px,2vw,16px); font-weight:690; }
+  .choice:hover { background:#fff0f7; border-color:#f39cc3; transform:translateY(-1px); }
+  .choice em { flex-shrink:0; display:grid; place-items:center; width:25px; height:25px; color:#b05e8f; background:#fce1ed; border-radius:50%; font-size:12px; font-weight:900; font-style:normal; }
+  .footnote { font-size:11px; color:rgba(255,255,255,.93); text-shadow:0 1px 7px #241e3b; text-align:right; margin-top:9px; }
+  .modal-screen { position:fixed; z-index:20; inset:0; background:#191627a8; backdrop-filter:blur(9px); display:grid; place-items:center; padding:18px; overflow:auto; }
+  .modal-screen.off { display:none; }
+  .panel { color:#30283c; background:#fff9fc; width:min(500px,100%); padding:clamp(24px,5vw,40px); border-radius:25px; border:2px solid #fff; box-shadow:0 22px 90px #150e2a81; }
+  .panel h1 { margin:0 0 8px; color:#47304d; font-size:clamp(28px,6vw,42px); line-height:1.28; }
+  .panel p { line-height:1.7; color:#655b6b; }
+  .badge { display:inline-block; color:#945681; background:#fbe8f1; border-radius:50px; font-weight:850; padding:6px 12px; margin-bottom:14px; font-size:12px; }
+  .name-field { display:block; margin:21px 0; font-weight:820; }
+  .name-field input { display:block; margin-top:9px; width:100%; padding:14px; border-radius:12px; border:1.5px solid #d9cbdc; background:#fff; color:#282234; }
+  .primary { display:block; width:100%; border:0; padding:15px 16px; margin-top:10px; background:linear-gradient(100deg,#ed76a2,#ac6bca); color:#fff; border-radius:13px; font-weight:900; }
+  .secondary { display:block; width:100%; border:1px solid #e0c9dc; padding:12px 16px; margin-top:9px; background:#fff; color:#79536d; border-radius:13px; font-weight:780; }
+  .stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .stat { background:#f9eff7; border-radius:13px; padding:12px 14px; }
+  .stat b { display:block; font-size:14px; }
+  .stat strong { display:block; font-size:24px; margin-top:5px; color:#ab5388; }
+  .note { border-radius:12px; background:#f3e9f5; padding:12px 14px; font-size:14px; line-height:1.6; }
+  .last-choices { max-height:180px; overflow:auto; color:#6d5a74; font-size:12px; line-height:1.6; }
+  .end-score { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:12px 0; }
+  .end-score span { background:#f4e5f0; border-radius:20px; padding:6px 11px; font-size:12px; color:#87567e; font-weight:800; }
+  @media (max-width: 550px) {
+    .shell { padding:12px 12px max(14px,env(safe-area-inset-bottom)); gap:8px; }
+    .brand { font-size:15px; } .brand .star { padding:6px; }
+    .topbar { flex-direction:column; gap:7px; }
+    .status { justify-content:flex-start; width:100%; }
+    .chip { padding:6px 9px; font-size:11px; }
+    .small-btn { font-size:12px; padding:6px 10px; }
+    .portrait { width:172px; height:220px; }
+    .face { font-size:82px; }
+    .portrait-name { font-size:22px; }
+    .scene-art { top:28%; right:4%; font-size:170px; }
+    .stage-title { top:21%; font-size:clamp(38px,11vw,62px); }
+    .dialog { padding:18px 17px 16px; border-radius:19px; }
+    .dialog-text { min-height:104px; font-size:16px; line-height:1.65; }
+    .speaker { margin-top:-30px; font-size:13px; padding:6px 13px; margin-bottom:8px; }
+    .hint { font-size:10px; }
+    .footnote { font-size:10px; }
+  }
+  @media (prefers-reduced-motion:reduce) { *, *::before,*::after { transition:none!important; animation:none!important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="stage" class="stage gate"><div class="stage-title" id="stageTitle">지존고</div><div id="stageArt" class="scene-art">🏫</div></div>
+  <div class="shell" id="gameShell">
+    <div>
+      <div class="topbar"><div class="brand"><span class="star">💗</span><span>지존고에 어서 와!</span></div>
+        <div class="status"><span class="chip" id="dayChip">🌸 1일차</span><span class="chip" id="clubChip">동아리 미정</span><button class="small-btn" id="statusBtn" type="button">📊 상태</button><button class="small-btn" id="resetBtn" type="button">↻ 처음부터</button></div>
+      </div>
+      <div class="meter"><i id="bar"></i></div>
+    </div>
+    <div class="portrait-wrap"><div id="portrait" class="portrait hidden"><div id="face" class="face"></div><div id="portraitName" class="portrait-name"></div><div id="portraitInfo" class="portrait-info"></div></div></div>
+    <div class="dialog-area"><div class="dialog" id="dialog">
+      <div class="speaker narrator" id="speaker">이야기</div>
+      <div class="dialog-text" id="dialogText">전학생의 첫 이야기가 시작됩니다…</div>
+      <div id="choices" class="choices" style="display:none"></div>
+      <div class="continue" id="continue"><span class="hint">대화창을 누르거나 Enter / Space 키로 진행</span><button id="nextBtn" class="next" type="button">계속 ▸</button></div>
+    </div><div class="footnote" id="footnote">3일 체험판 · 모든 선택지는 실제 반영돼!</div></div>
+  </div>
+</div>
+<div class="modal-screen" id="startOverlay"><div class="panel">
+  <span class="badge">🌷 선택형 학원 청춘 미연시 · 3일 체험판</span>
+  <h1>지존고에<br>어서 와! 💌</h1>
+  <p>전학 첫날, 소꿉친구 강태양과 재회하고 새로운 친구들을 만났어. 네 선택에 따라 호감도와 불안도가 달라져!</p>
+  <label class="name-field">주인공 이름<input id="nameInput" maxlength="10" placeholder="이름을 입력해 줘" value="시우" autocomplete="off" /></label>
+  <button id="startBtn" class="primary" type="button">새 게임 시작하기 ✨</button>
+  <button id="loadBtn" class="secondary" type="button" hidden>저장된 이야기 이어하기 ↪</button>
+  <p style="font-size:12px;margin:13px 0 0">진행 내용은 이 브라우저에 자동 저장돼.</p>
+</div></div>
+<div class="modal-screen off" id="statsOverlay"><div class="panel">
+ <span class="badge">💗 현재 상태</span><h1 style="font-size:27px">친구 관계 노트</h1>
+ <div class="stats" id="statsItems"></div><p class="note" id="clubDescription"></p>
+ <p style="font-weight:800;margin-bottom:6px">내가 고른 선택지</p><div id="choiceHistory" class="last-choices"></div>
+ <button class="primary" id="statsClose" type="button">이야기로 돌아가기</button>
+ </div></div>
+<div class="modal-screen off" id="endOverlay"><div class="panel">
+ <span class="badge">🎉 3일 체험판 클리어!</span><h1>지존고의 첫 3일,<br>완료! 💫</h1>
+ <p id="endText"></p><div class="end-score" id="endScores"></div>
+ <p class="note">여기까지가 전달받은 시나리오의 범위야. 이후 이야기는 아직 만들어지지 않았어!</p>
+ <button id="endRestart" class="primary" type="button">다른 선택지로 다시 시작하기</button><button id="endStatus" class="secondary" type="button">최종 호감도 보기</button>
+ </div></div>
+<script>
+(()=>{
+'use strict';
+const SAVE_KEY='jijongo-demo-save-v2';
+const $=id=>document.getElementById(id);
+const cast={
+  '강태양':{icon:'🏀',tag:'장난꾸러기 소꿉친구'},
+  '설아 선배':{icon:'📚',tag:'무심한 듯 다정한 선배'},
+  '이지유':{icon:'🎀',tag:'친해지고 싶은 새 친구'},
+  '하늘':{icon:'☁️',tag:'조용한 책벌레'},
+  '운동부 친구':{icon:'⛹️',tag:'운동부 학생'},
+  '담임 선생님':{icon:'👩‍🏫',tag:'2학년 1반 담임'},
+  '???':{icon:'❔',tag:'아직 이름을 모르는 사람'},
+  '지존톡':{icon:'💬',tag:'새 메시지'},
+};
+const scenes={
+  gate:{bg:'gate',title:'등굣길',icon:'🏫'}, hall:{bg:'hall',title:'학교 복도',icon:'🚪'},
+  classroom:{bg:'classroom',title:'2학년 1반',icon:'🪟'}, library:{bg:'library',title:'도서부',icon:'📚'},
+  band:{bg:'band',title:'밴드부',icon:'🎸'}, gym:{bg:'gym',title:'운동장',icon:'🏀'},
+  arcade:{bg:'arcade',title:'오락실',icon:'🕹️'},river:{bg:'river',title:'노을 산책로',icon:'🌇'},home:{bg:'home',title:'집',icon:'🌙'},
+};
+const story=[], labels={};
+const label=id=>{if(labels[id]!==undefined)throw Error('Duplicate label: '+id);labels[id]=story.length;};
+const N=(text,scene)=>story.push({type:'n',text,scene});
+const S=(who,text,scene)=>story.push({type:'s',who,text,scene});
+const C=(text,opts)=>story.push({type:'c',text,opts});
+const J=to=>story.push({type:'jump',to});
+const D=(n,heading,scene)=>story.push({type:'day',day:n,heading,scene});
+const E=()=>story.push({type:'end'});
+
+// ===== 1일차: 전학 첫날 =====
+D(1,'낯선 학교, 익숙한 친구','gate');
+N('오늘은 지존고로 전학 온 첫날. 아는 사람 하나 없는데… 나, 잘 적응할 수 있을까?','gate');
+S('???','여어~~! 어이, 거기!!','gate');
+N('퍽! 갑자기 날아온 손에 뒤통수가 얼얼하다.');
+S('주인공','아야야… 뭐야?!');
+C('뒤를 돌아보니 익숙한 듯 낯선 얼굴이 웃고 있다.',[
+  {text:'혹시 누구세요…?',go:'d1_who',effect:{taeyang:5}},
+  {text:'엇, 설마 강태양 너야?! 오랜만이다!!',go:'d1_know',effect:{taeyang:10}},
+  {text:'못 들은 척 지나간다.',go:'d1_ignore',effect:{}}
+]);
+label('d1_who');S('강태양','누구세요라니?! 야… 너 나 기억 안 나?');S('주인공','잠깐… 설마 금태양?');S('강태양','금은 내가 좋아하는 거고! 강! 태! 양!');S('주인공','아, 김태양~! ㅋㅋㅋㅋ');S('강태양','에휴… 넌 정말 여전하다. ㅋㅋ');J('d1_reunion');
+label('d1_know');S('강태양','오~ 바로 알아보네? 이야, 이게 몇 년 만이냐!');S('주인공','너 진짜 많이 변했다!');S('강태양','5년 전에 갑자기 이사 가 버려서 얼마나 섭섭했다고~');J('d1_reunion');
+label('d1_ignore');S('강태양','저기요? 저기요저기요저기요?!');S('주인공','자꾸 이러시면 경찰에 신고합니ㄷ… 어?! 강태양?!');S('강태양','그래! 난 바로 알아봤는데 너 너무하다 진짜!');S('주인공','아하하, 미안! 너무 많이 변했잖아.');J('d1_reunion');
+label('d1_reunion');
+S('강태양','그나저나 너 나 많이 안 보고 싶었냐? 나 없다고 질질 짠 거 아니지? ㅋㅋ');
+S('주인공','겠냐?');
+N('우리는 예전처럼 티격태격하며 함께 학교로 걸어갔다.');
+S('운동부 친구','야!! 강태양, 왜 이제 오냐? 오늘 추가 훈련… 응? 옆엔 누구야? 설마 그런 사이? ㅋㅋ','gym');
+S('강태양','뭐래~! 초등학교 때부터 알던 친구거든.','gym');
+S('강태양','맞다. 너도 곧 동아리 선택해야 하지? 우리 운동부 오는 건 어때?');
+S('주인공','내가? 운동부를??');
+S('강태양','너 운동신경 좋지 않았나? 초등학교 때부터 나도 때리고 다니고? ㅋㅋ');
+N('퍽! 무심코 태양의 팔을 한 대 쳤다.');
+S('강태양','으으, 이거 봐봐! 벌써 실력 증명하네!');
+S('주인공','초등학생이냐 너? 뭐, 생각은 해볼게.');
+S('강태양','아~ 네네, 감사하네요~');
+N('태양은 복도까지 데려다 주고 운동부 친구들에게 돌아갔다.','hall');
+S('강태양','난 애들이랑 할 일이 있어서! 먼저 교실 가라!');
+S('주인공','알겠어!');
+N('…그런데 우리 교실이 어디였지? 지도도 없는데 망했다.','hall');
+N('복도에서 우왕좌왕하다 누군가와 툭 부딪혔다.');
+S('???','아.');
+S('주인공','앗, 죄송합니다! 오늘 전학 와서 교실을 찾다가…');
+S('???','전학? 교실 정도는 찾아줄게. 몇 반인데?');
+S('주인공','2학년 1반이에요! 정말 감사합니다!');
+S('???','따라와.');
+N('처음 보는 선배는 말없이 앞장서더니 금세 교실 앞에 멈췄다.','classroom');
+S('???','자, 여기야.');
+S('주인공','와! 감사합니다!');
+S('???','고마우면 우리 도서부라도 들어올래? 인원이 적어서. 내일 구경시켜 줄게.');
+S('주인공','엇, 네! 관심 있어요.');
+N('선배는 이름도 알려주지 않은 채 휙 사라졌다. 넥타이 색을 보니 3학년인가 보다.');
+N('으아, 이제 진짜 교실이다. 너무 떨리는데…');
+S('담임 선생님','얘들아, 오늘 우리 반에 전학생이 왔다. 간단하게 소개하렴.');
+S('주인공','안녕? 나는 {name}라고 해. 만나서 반가워! 앞으로 잘 지내보자!');
+S('담임 선생님','좋아. {name}, 저기 창가 맨 끝자리에 앉으면 된다.');
+N('자리에 앉자마자 누군가 반갑게 다가왔다.');
+S('???','안녕? 너 {name}라고 했지? 반가워! 나 옆에 잠깐 앉아도 괜찮지?');
+C('이 친구에게 어떻게 대답할까?',[
+  {text:'응, 괜찮아! 나도 반가워.',go:'d1_jiyu_yes',effect:{jiyu:10}},
+  {text:'옆자리 주인에게 허락받는 게 좋지 않을까?',go:'d1_jiyu_careful',effect:{}}
+]);
+label('d1_jiyu_yes');S('이지유','와! 고마워! 나는 이지유라고 해!');S('이지유','너랑 빨리 친해지고 싶어서 말이야. 혹시 부담스러웠다면 미안!');S('주인공','아니야! 오히려 덕분에 긴장이 풀렸는걸.');J('d1_jiyu_join');
+label('d1_jiyu_careful');S('이지유','앗, 그러네! 내가 너무 급했다! 서 있는 건 괜찮지?');S('이지유','나는 이지유야. 너랑 빨리 친해지고 싶어서… 혹시 부담스러웠어?');S('주인공','아니야, 괜찮아! 반가워.');J('d1_jiyu_join');
+label('d1_jiyu_join');
+S('이지유','모르는 거 있으면 언제든 나한테 물어봐! 내가 도와줄게~');
+S('주인공','와, 정말? 그럼 나야 고맙지.');
+S('이지유','뭘! 앞으로 친하게 지내자!');
+N('집에 돌아오니 하루가 순식간에 지나간 것 같다.','home');
+N('그래도 태양이도 만나고 새 친구도 사귀었어. 첫날치고 꽤 괜찮은걸?');
+N('내일은 선배가 소개해 준 도서부도 가 보고, 동아리도 결정해야겠다. 잘 자, 나!');
+
+// ===== 2일차: 동아리 체험 =====
+D(2,'책과 음악, 그리고 새 인연','hall');
+N('어제 그 선배가 도서부 구경 오라고 했는데… 본관? 별관? 어디더라? 연락처도 없는데!','hall');
+S('???','저기… {name}? 여기서 뭐 해? 어제 내가 소개해 준다고 한 거 기억해?');
+S('주인공','헉, 선배! 길 잃어서 울 뻔했어요! 저 기다리고 있었어요!');
+S('설아 선배','ㅎㅎ 그럴 줄 알고 마중 나왔지. 맞다, 내 이름은 설아야. 그럼 갈까?');
+S('주인공','설아 선배! 역시 천사예요, 천사!');
+S('설아 선배','하이고야, 말은 참 잘해. 닭살 돋으니까 따라와.');
+N('도서부실은 생각보다 아늑했다. 은은한 책 냄새와 오후의 햇살이 가득하다.','library');
+S('설아 선배','구경하고 있어. 선생님 심부름 좀 다녀올게. 금방 올 거야.');
+S('주인공','네~ 조심히 다녀오세요!');
+N('문이 닫히고, 조용한 부실에 책장 넘기는 소리만 남았다.');
+N('창가에 앉아 책에 푹 빠진 학생이 보인다. 어? 저 책… 내 인생 소설인데?!');
+C('책을 읽는 학생에게 어떻게 할까?',[
+  {text:'저기 혹시… 나도 이 책 엄청 좋아하는데, 너도 읽어?',go:'d2_book',effect:{haneul:10,anxiety:-5}},
+  {text:'후훗, 책에 빨려 들어가겠네. 표정이 진지한걸?',go:'d2_tease',effect:{haneul:5,anxiety:5}},
+  {text:'방해하면 안 되겠다. 다른 책이나 구경하자.',go:'d2_quiet',effect:{anxiety:3}}
+]);
+label('d2_book');S('하늘','응…? 방금 나한테 한 소리야?');S('주인공','응! 나 이거 열 번도 더 읽었거든! 진짜 재밌지 않아?');S('하늘','…너도 이 책 읽어? 이 장르 좋아하는 사람 학교에서 처음 봐…!');N('학생의 귀 끝이 살짝 붉어지고, 입꼬리가 올라갔다.');J('d2_haneul_join');
+label('d2_tease');S('하늘','으…?! 깜짝이야! 언제부터 있었어?');S('주인공','아까부터? 엄청 집중해서 보고 있길래. 그 책 그렇게 재밌어?');S('하늘','사람 구경하는 취미가 좀 이상하네… 보지 마, 부끄러우니까…');J('d2_haneul_join');
+label('d2_quiet');N('괜히 말을 걸었다가 방해하긴 싫다. 책장에 꽂힌 다른 책을 구경했다.');S('하늘','…아. 저기…');S('주인공','응? 나?');S('하늘','아, 아니야… 책… 열심히 읽어!');J('d2_haneul_join');
+label('d2_haneul_join');
+N('도서부에서의 시간은 물 흐르듯 흘러갔다. 최상의 선은 물과 같다… 상선약수…');
+N('탁! 갑자기 문이 열렸다.');
+S('설아 선배','아직도 여기 있었어? 설마 잠든 거야?');
+S('주인공','아니거든요~ 책 구경했어요!');
+S('설아 선배','그래? 아, 창가에 있는 애는 하늘이야. 같은 도서부.');
+S('하늘','…안녕. 다음에도… 책 보러 와.');
+S('주인공','응, 반가웠어!');
+S('설아 선배','난 잠깐 정리할 게 있어. 동아리 더 둘러보고 싶으면 먼저 다녀와.');
+N('그때 지존톡에 알림이 떴다.');
+S('지존톡','[이지유] {name}아~! 혹시 동아리 구경 중이야? 밴드부에 베이스 있는 거 보여 주고 싶은데! 🎸');
+S('주인공','오, 베이스? 재밌겠다! 나 지금 갈게.');
+N('지유가 보내준 위치를 따라 밴드부실에 도착했다.','band');
+S('이지유','왔구나! 이거 봐~ 저기 있는 게 베이스 기타야!');
+S('주인공','와, 기타랑 비슷하게 생겼는데 소리가 훨씬 낮네?');
+S('이지유','맞아! 밴드의 리듬을 탄탄하게 받쳐 주는 악기지. 소리 들어 볼래?');
+N('둥, 둥… 낮고 묵직한 베이스 소리가 부실 안을 채웠다.');
+S('주인공','신기하다! 직접 보니까 더 멋진걸.');
+S('이지유','그치? 자, 이제 동아리 정해야 하는데 어떤 쪽이 끌려?');
+C('첫 번째 동아리, 어디로 갈까?',[
+  {text:'📚 설아 선배와 하늘이가 있는 도서부',go:'d2_club_book',effect:{seola:5,haneul:5},club:'도서부'},
+  {text:'🎸 지유가 소개해 준 밴드부',go:'d2_club_band',effect:{jiyu:10},club:'밴드부'},
+  {text:'🏀 태양이가 권했던 운동부',go:'d2_club_gym',effect:{taeyang:10},club:'운동부'}
+]);
+label('d2_club_book');S('주인공','나는 조용한 도서부가 좋을 것 같아. 책 읽는 것도 좋아하고!');S('이지유','오~ 좋아! 설아 선배랑 하늘이한테 반가운 소식이겠네!');J('d2_evening');
+label('d2_club_band');S('주인공','나는 밴드부! 베이스 소리 정말 마음에 들어.');S('이지유','진짜?! 대박, 그럼 앞으로 같이 연습도 해 보자!');J('d2_evening');
+label('d2_club_gym');S('주인공','태양이가 있는 운동부에 가 볼까 해. 몸 움직이는 것도 재밌을 것 같아.');S('이지유','운동부도 좋지! 태양이한테 알려 주면 엄청 좋아할걸?');J('d2_evening');
+label('d2_evening');
+N('해가 지기 시작할 무렵, 학교 앞에서 설아 선배와 다시 마주쳤다.','gate');
+S('설아 선배','어때, 오늘 하루. 학교엔 좀 적응했어?');
+S('주인공','그럼요! 아, 선배… 지존톡 친구 추가해도 될까요?');
+S('설아 선배','아, 그렇지. 좋아. 우리 동아리 애들한테도 소개해 줄게. 잘 적응하는 것 같아서 다행이다.');
+S('주인공','헐, 감사합니다! 선배도 조심히 들어가세요!');
+N('두 번째 날도 무사히 끝! 동아리까지 결정했으니 진짜 지존고 학생이 된 기분이다.','home');
+
+// ===== 3일차: 태양과 데이트 =====
+D(3,'주말, 소꿉친구와 오락실','classroom');
+N('주말 아침. 어제 교과서를 사물함에 두고 온 게 생각나서 학교로 향했다.','gate');
+N('주말의 학교는 평소와 달리 조용하고 묘하게 낯설다. 책만 챙겨서 나가자.','classroom');
+N('교과서를 찾고 돌아서는데, 창밖 운동장에서 공 튀기는 소리가 들려왔다.');
+N('아래를 내려다보니… 주말인데도 혼자 슈팅 연습하는 강태양이 보인다.');
+S('주인공','저 자식은 주말에도 쉬지를 않네…');
+N('궁금해서 운동장 스탠드로 내려가자 태양이가 드리블을 멈췄다.','gym');
+S('강태양','뭐야, {name}? 너 왜 여기 있어?');
+S('주인공','학교에 두고 간 거 있어서. 근데 넌 주말인데도 운동이냐?');
+S('강태양','주중에 빠진 연습 보충하는 거지. 이래 봬도 우리 운동부 에이스라서~');
+S('강태양','어때? 나 좀 멋있지 않냐?');
+C('태양이의 자신감에 어떻게 반응할까?',[
+  {text:'참 나, 에이스는 무슨~ 자뻑 1등은 인정!',go:'d3_ace_tease',effect:{taeyang:5}},
+  {text:'뭐… 열심히 하는 건 좀 멋지긴 하네.',go:'d3_ace_praise',effect:{taeyang:10}}
+]);
+label('d3_ace_tease');S('강태양','으휴, 저거 입만 살아서는~ 나 없으면 동아리 안 돌아가거든?');J('d3_ace_join');
+label('d3_ace_praise');S('강태양','당연하지~ 내가 누군데! 이제야 좀 알아주는구만!');J('d3_ace_join');
+label('d3_ace_join');
+S('강태양','마침 혼자 연습하느라 심심했는데 잘 걸렸다. 학교 앞에 재밌는 데 많거든? 같이 놀래?');
+C('태양이의 갑작스러운 제안!',[
+  {text:'엥? 너랑 둘이? 나 바쁘거든? 안 돼.',go:'d3_refuse1',effect:{anxiety:15}},
+  {text:'학교에 두고 간 거 찾으러 온 거지, 놀러 온 건 아닌데~',go:'d3_refuse2',effect:{anxiety:5}},
+  {text:'오, 진짜? 그럼 조금만 놀다 갈까?',go:'d3_accept',effect:{taeyang:10}}
+]);
+label('d3_refuse1');S('강태양','에이~ 하루 정도는 놀 수 있지! 그렇게까지 바쁜 건 아니잖아~');S('주인공','내가 넌 줄 알아? 할 거 엄~청 많거든??');J('d3_persuade');
+label('d3_refuse2');S('강태양','에이~ 그래도 딱 오늘 하루만! 진짜 재밌을 텐데~');S('주인공','너는 맨날 놀 생각뿐이냐?');J('d3_persuade');
+label('d3_persuade');S('강태양','아, 그러지 말고 딱 한 번만! 부탁한다~');S('주인공','아 진짜! …에휴, 그래그래. 내가 졌다.');J('d3_bet');
+label('d3_accept');S('강태양','아싸~! 역시 넌 바로 좋다고 할 줄 알았어!');J('d3_bet');
+label('d3_bet');
+S('강태양','그럼 오락실에서 내기해 보자! 지는 사람이 아이스크림 사기!','arcade');
+C('내기에는 뭐라고 대답할까?',[
+  {text:'자신 있나 봐? 나한테 지고 울지나 마셔!',go:'d3_bet_yes',effect:{taeyang:5}},
+  {text:'애도 아니고 귀찮게 무슨 내기야~',go:'d3_bet_no',effect:{}}
+]);
+label('d3_bet_yes');S('강태양','참나! 누가 할 소리! 너나 지고 울지 마라~ ㅋㅋ');J('d3_games');
+label('d3_bet_no');S('강태양','아~ 왜, 재밌잖아! 혹시 나한테 질까 봐 무서운 건가? ㅋ');S('주인공','허? 내가? 그럴 리가! 좋아, 한 번 해 보자!');J('d3_games');
+label('d3_games');
+N('농구 게임부터 철권, 사격 게임까지! 정신없이 놀다 보니 시간이 훌쩍 지났다.','arcade');
+N('두근두근… 최종 점수는 태양이가 아주 조금 앞섰다.');
+S('강태양','아싸~!! 아이스크림 잘 먹을게, {name}~~!');
+S('주인공','와… 진짜 이건 말도 안 된다.');
+S('강태양','말도 안 되긴~ 이게 당연한 결과지!');
+N('오락실을 나와 각자 아이스크림을 하나씩 물고 천변 산책로를 걷는다.','river');
+S('강태양','이야~ 재밌었다! 아이스크림도 얻어먹고~ ㅋㅋ');
+S('주인공','아무리 생각해도 말이 안 되는데 진짜…');
+S('강태양','아직도 그 얘기야? 재대결이라도 하든가. 물론 그때도 내가 이기겠지만!');
+S('주인공','아, 짜증 나 진짜!');
+N('잠시 말없이 노을빛을 따라 걷는다.');
+S('강태양','그래서, 너는 어땠어?');
+S('주인공','뭐가?');
+S('강태양','오늘 논 거 말이야! 나름 재밌지 않았어?');
+C('오늘 하루에 대해 솔직하게 말해 보자.',[
+  {text:'응, 덕분에 좀 재밌긴 했다!',go:'d3_feel_good',effect:{taeyang:15}},
+  {text:'뭐… 그럭저럭 나쁘지는 않았어!',go:'d3_feel_ok',effect:{taeyang:5}},
+  {text:'나쁘진 않았는데 좀 피곤하달까…',go:'d3_feel_tired',effect:{anxiety:10}}
+]);
+label('d3_feel_good');S('강태양','거봐~ 내가 재밌을 거라 했지?');S('주인공','그러게. 이렇게 너랑 노는 것도 오랜만이었고.');N('노을을 등지고 돌아본 태양이가 환하게 웃었다.');J('d3_goodbye');
+label('d3_feel_ok');S('강태양','거봐~ 내가 재밌을 거라 했지? ㅋㅋ');S('주인공','그러게. 오랜만에 같이 노니까 옛날 생각도 나네.');N('태양이가 앞서 걷다가 뒤돌아 웃었다.');J('d3_goodbye');
+label('d3_feel_tired');S('강태양','헐… 아까 그렇게 재밌게 놀아 놓고? 좀 서운한데~');S('주인공','그래도… 오랜만이라 나쁘진 않았어.');J('d3_goodbye');
+label('d3_goodbye');
+S('강태양','그럼 우리 다음에도 또 놀러 가자! 그땐 더 재밌는 데도 많이 가고!');
+S('주인공','뭐? 오늘 이렇게 놀았는데 또? ㅋㅋ');
+S('강태양','오늘은 오늘이고~ 다음엔 지쳐 쓰러질 때까지 놀아보자!');
+S('주인공','그래그래~ 그럼 다음에 또 놀자.');
+N('노을빛이 물든 산책로. 서로 핀잔을 주면서도, 우리는 나란히 발걸음을 맞춰 집으로 향했다.');
+E();
+
+for(const s of story){ if(s.type==='jump' && labels[s.to]===undefined)throw Error('Unknown label '+s.to); if(s.type==='c')for(const o of s.opts)if(labels[o.go]===undefined)throw Error('Unknown choice target '+o.go); }
+const defaultState=()=>({idx:0,name:'시우',day:1,scene:'gate',stats:{taeyang:0,haneul:0,jiyu:0,seola:0,anxiety:0},club:'미정',history:[]});
+let state=defaultState(), overlayOpen=false, statsFromEnd=false;
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state));}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem(SAVE_KEY)); if(v&&Number.isInteger(v.idx)&&v.idx>=0&&v.idx<story.length&&v.stats&&typeof v.name==='string'){state={...defaultState(),...v,stats:{...defaultState().stats,...v.stats}};return true;}}catch(e){}return false;}
+function sanitizeName(v){return (v||'전학생').replace(/[<>\n\r]/g,'').trim().slice(0,10)||'전학생';}
+function txt(v){return (v||'').replaceAll('{name}',state.name);}
+function setScene(name){if(!name || !scenes[name])return;state.scene=name;const s=scenes[name];$('stage').className='stage '+s.bg;$('stageTitle').textContent=s.title;$('stageArt').textContent=s.icon;}
+function renderHUD(){ $('dayChip').textContent='🌸 '+state.day+'일차'; $('clubChip').textContent=state.club==='미정'?'동아리 미정':state.club+' 소속'; $('bar').style.width=Math.min(100,(state.idx+1)/story.length*100).toFixed(1)+'%'; }
+function renderCharacter(who){const data=cast[who];const wrap=$('portrait');if(!data){wrap.classList.add('hidden');return;} $('face').textContent=data.icon;$('portraitName').textContent=who;$('portraitInfo').textContent=data.tag;wrap.classList.remove('hidden');}
+function render(){
+  let safety=0;
+  while(safety++<6){const item=story[state.idx]; if(!item)return showEnd();
+    if(item.type==='jump'){state.idx=labels[item.to];continue;}
+    if(item.type==='day'){state.day=item.day;setScene(item.scene);state.idx++;continue;}
+    if(item.type==='end')return showEnd();
+    if(item.scene)setScene(item.scene);
+    renderHUD();
+    const who=item.type==='s' ? (item.who==='주인공'?state.name:item.who) : '이야기';
+    const sp=$('speaker');sp.textContent=who;sp.className='speaker'+(item.type==='s'?'':' narrator');
+    $('dialogText').textContent=txt(item.text);
+    renderCharacter(item.type==='s' ? item.who : null);
+    const cs=$('choices');cs.replaceChildren();
+    if(item.type==='c'){
+      cs.style.display='grid';$('continue').style.display='none';
+      item.opts.forEach((option,i)=>{
+        const b=document.createElement('button');b.className='choice';b.type='button';
+        const number=document.createElement('em');number.textContent=i+1;
+        const sentence=document.createElement('span');sentence.textContent=txt(option.text);
+        b.append(number,sentence);b.addEventListener('click',()=>choose(option));cs.appendChild(b);
+      });
+    }else{cs.style.display='none';$('continue').style.display='flex';}
+    save();return;
+  }
+  console.error('Unexpected chain');
+}
+function choose(option){
+  if(!story[state.idx]||story[state.idx].type!=='c')return;
+  const eff=option.effect||{};
+  for(const key of Object.keys(eff))if(key in state.stats)state.stats[key]=Math.max(0,state.stats[key]+eff[key]);
+  if(option.club)state.club=option.club;
+  state.history.push(txt(option.text));
+  state.idx=labels[option.go];render();
+}
+function advance(){if(overlayOpen)return;const item=story[state.idx];if(!item||item.type==='c')return;state.idx++;render();}
+function showEnd(){
+  overlayOpen=true;save();$('endOverlay').classList.remove('off');
+  const feelings=[['강태양',state.stats.taeyang],['하늘',state.stats.haneul],['이지유',state.stats.jiyu],['설아 선배',state.stats.seola]].sort((a,b)=>b[1]-a[1]);
+  $('endText').textContent=state.name+'의 전학 첫 3일은 끝났어! 선택한 동아리는 '+state.club+'이고, 지금 가장 친해진 친구는 '+feelings[0][0]+'(호감도 '+feelings[0][1]+')야. 앞으로 지존고에서 어떤 일이 생길까?';
+  const scores=$('endScores');scores.replaceChildren();
+  for(const [name,val] of feelings){const s=document.createElement('span');s.textContent=name+' ♥ '+val;scores.appendChild(s);}
+}
+function openStats(){
+  statsFromEnd=!$('endOverlay').classList.contains('off');
+  if(statsFromEnd)$('endOverlay').classList.add('off');
+  overlayOpen=true;
+  const items=$('statsItems');items.replaceChildren();
+  const categories=[['🏀 강태양',state.stats.taeyang],['☁️ 하늘',state.stats.haneul],['🎀 이지유',state.stats.jiyu],['📚 설아',state.stats.seola],['💭 불안도',state.stats.anxiety]];
+  for(const [name,val] of categories){const box=document.createElement('div');box.className='stat';const label=document.createElement('b');label.textContent=name;const value=document.createElement('strong');value.textContent=String(val);box.append(label,value);items.appendChild(box);}
+  $('clubDescription').textContent='선택한 동아리: '+state.club+'\n호감도와 불안도는 선택지에 따라 변하며, 이 체험판에서는 별도 배드 엔딩은 없어.';
+  $('choiceHistory').textContent=state.history.length?state.history.map((v,i)=>(i+1)+'. '+v).join('\n'):'아직 선택한 선택지가 없어.';
+  $('choiceHistory').style.whiteSpace='pre-line';
+  $('statsOverlay').classList.remove('off');
+}
+function closeStats(){$('statsOverlay').classList.add('off');if(statsFromEnd)$('endOverlay').classList.remove('off');overlayOpen=statsFromEnd;statsFromEnd=false;}
+function startNew(){state=defaultState();state.name=sanitizeName($('nameInput').value);$('startOverlay').classList.add('off');$('endOverlay').classList.add('off');overlayOpen=false;render();}
+function resetConfirm(){if(!confirm('진행 내용을 지우고 첫날부터 다시 시작할까?'))return;$('endOverlay').classList.add('off');$('statsOverlay').classList.add('off');$('startOverlay').classList.remove('off');overlayOpen=true;$('loadBtn').hidden=true;try{localStorage.removeItem(SAVE_KEY);}catch(e){} }
+$('startBtn').addEventListener('click',startNew);
+$('nameInput').addEventListener('keydown',e=>{if(e.key==='Enter')startNew();});
+$('loadBtn').addEventListener('click',()=>{if(load()){$('startOverlay').classList.add('off');overlayOpen=false;render();}});
+$('nextBtn').addEventListener('click',advance);
+$('dialog').addEventListener('click',e=>{if(e.target.closest('button'))return;advance();});
+$('statusBtn').addEventListener('click',openStats);
+$('statsClose').addEventListener('click',closeStats);
+$('resetBtn').addEventListener('click',resetConfirm);
+$('endRestart').addEventListener('click',resetConfirm);
+$('endStatus').addEventListener('click',openStats);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('statsOverlay').classList.contains('off')){closeStats();return;} if(overlayOpen||e.target.tagName==='INPUT'||e.target.tagName==='BUTTON')return; if(e.key==='Enter'||e.key===' '){e.preventDefault();advance();}});
+try{if(localStorage.getItem(SAVE_KEY))$('loadBtn').hidden=false;}catch(e){}
+overlayOpen=true;setScene('gate');
+window.__jijongoDebug={story,labels,load,showState:()=>JSON.parse(JSON.stringify(state))};
+})();
+</script>
+</body>
+</html>
